@@ -1,0 +1,83 @@
+# Spin Flip Monte Carlo Implementation Guide
+
+## Overview
+This document explains how to implement spin flip Monte Carlo for the 2D Ising Model simulation.
+
+## Understanding Spin Flip Monte Carlo
+
+The algorithm works as follows:
+
+1. **Pick a random spin** at position (i, j)
+2. **Calculate the energy change** (ΔE) if we were to flip that spin
+3. **Apply the Metropolis criterion** to decide whether to accept the flip
+
+## What Needs to be Added to Ising220a-2024.py
+
+Looking at lines 42-43 in the flip() function:
+
+```python
+deltaE = ###[Insert]####
+if (np.random.random() < ###[Insert]###):
+    spins[i][j] = -spinx
+return spins
+```
+
+### 1. Line 42 - Calculate ΔE (Energy Change)
+
+From Algorithm 2 in MMC.md (line 5), the energy change for flipping a spin is:
+
+ΔE = 2·sx,y·[J·(sx+1,y + sx-1,y + sx,y+1 + sx,y-1) + h]
+
+In the code, this translates to:
+
+```python
+deltaE = 2 * spinx * (J * neighs + h)
+```
+
+**Why this formula?**
+- When you flip a spin from sx,y to -sx,y, the energy change depends on:
+  - The interaction with all 4 nearest neighbors (neighs)
+  - The external magnetic field (h)
+- The factor of 2 comes from the difference between the old and new configurations
+
+### 2. Line 43 - Metropolis Acceptance Criterion
+
+According to the Metropolis algorithm (MMC.md, lines 6-10):
+- If ΔE < 0 (energy decreases), **always accept** the move
+- If ΔE ≥ 0 (energy increases), accept with probability **e^(-βΔE)** = **e^(-ΔE/kBT)**
+
+This can be implemented as a single condition:
+
+```python
+if (np.random.random() < np.exp(-deltaE / kBT)):
+```
+
+**Why does this work?**
+- When ΔE < 0: np.exp(-deltaE/kBT) > 1, so random() < exp(...) is always true → always accept
+- When ΔE ≥ 0: np.exp(-deltaE/kBT) < 1, so we accept with probability e^(-ΔE/kBT) → Boltzmann probability
+
+## Complete Solution
+
+The two lines you need to add are:
+
+```python
+deltaE = 2 * spinx * (J * neighs + h)
+if (np.random.random() < np.exp(-deltaE / kBT)):
+```
+
+## Implementation Notes
+
+This implements the core of the Metropolis Monte Carlo algorithm for the 2D Ising model, which will allow you to:
+- Simulate the phase transition
+- Calculate magnetization vs temperature
+- Determine critical temperature
+- Compute magnetic susceptibility
+- Complete all the problem set questions
+
+## Key Physics Concepts
+
+- **Metropolis Algorithm**: Balances detailed balance to generate correct Boltzmann distribution
+- **Energy Change**: Only local neighbors matter due to nearest-neighbor interactions
+- **Acceptance Probability**: Ensures thermal equilibrium at temperature kBT
+- **Periodic Boundary Conditions**: Already implemented via modulo operations in neighbor calculations
+
